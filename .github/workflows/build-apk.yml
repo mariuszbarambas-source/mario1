@@ -5,9 +5,6 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +21,10 @@ jobs:
       - name: Przygotuj projekt
         run: |
           SRC=$(find . -maxdepth 3 -name "*.dart" | head -n 1)
-          if [ -z "$SRC" ]; then exit 1; fi
+          if [ -z "$SRC" ]; then
+            echo "BLAD: Brak pliku .dart w repozytorium!"
+            exit 1
+          fi
           cp "$SRC" /tmp/main.dart
           find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.github' -exec rm -rf {} +
           flutter create --platforms=android --org=pl.aygo --project-name=aygo_shift .
@@ -44,12 +44,9 @@ jobs:
           '
           yes | flutter doctor --android-licenses || true
       - name: Zbuduj APK
-        run: |
-          flutter build apk --release --no-pub
-          APK=$(find build/app/outputs -name "*.apk" | head -n 1)
-          echo "APK_PATH=$APK" >> $GITHUB_ENV
-      - uses: softprops/action-gh-release@v2
+        run: flutter build apk --release --no-pub
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: latest
-          name: Aygo OBD2 Shift Light
-          files: ${{ env.APK_PATH }}
+          name: aygo-shift-light-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
